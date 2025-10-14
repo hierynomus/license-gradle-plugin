@@ -3,22 +3,24 @@ buildscript {
   repositories {
     maven {
       url "https://plugins.gradle.org/m2/"
-      jcenter()
     }
+      mavenCentral()
   }
   dependencies {
-    classpath "com.gradle.publish:plugin-publish-plugin:0.9.1"
-    classpath 'com.netflix.nebula:gradle-extra-configurations-plugin:2.2.+'
+    classpath "com.gradle.publish:plugin-publish-plugin:1.3.1"
+    classpath 'com.netflix.nebula:gradle-extra-configurations-plugin:10.0.1'
   }
 }
 
 plugins {
   id 'groovy'
   id 'idea'
-  id 'pl.allegro.tech.build.axion-release' version '1.11.0'
-  id 'com.gradle.plugin-publish' version '0.14.0'
+  alias(libs.plugins.axion.release)
+  alias(libs.plugins.plugin.publish)
   id 'java-gradle-plugin'
-  id 'ru.vyarus.animalsniffer' version '1.5.3'
+  alias(libs.plugins.animalsniffer)
+  alias(libs.plugins.version.catalog.update)
+  alias(libs.plugins.versions)
 }
 
 apply plugin: 'com.github.hierynomus.license'
@@ -27,11 +29,13 @@ defaultTasks 'build'
 
 group = 'com.hierynomus.gradle.plugins'
 
-sourceCompatibility = 1.8
-targetCompatibility = 1.8
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
 
 repositories {
-    jcenter()
     maven { url 'https://jitpack.io' }
     mavenCentral()
     google()
@@ -66,42 +70,42 @@ sourceSets.create("integrationTest")
 dependencies {
   signature 'org.codehaus.mojo.signature:java17:1.0@signature'
 
-    implementation "org.codehaus.plexus:plexus-utils:2.0.5"
-    implementation "com.mycila.xmltool:xmltool:3.3"
-    // Using implementation instead of groovy, so that it goes into the pom
-    implementation ('com.mycila:license-maven-plugin:3.0') {
+    implementation libs.plexus.utils
+    implementation libs.xmltool
+    implementation(libs.license.maven.plugin) {
         exclude group: 'org.apache.maven', module: 'maven-plugin-api'
         exclude group: 'org.apache.maven', module: 'maven-project'
     }
     implementation gradleApi()
 
-    def androidGradlePlugin = 'com.android.tools.build:gradle:4.1.0'
-    compileOnly androidGradlePlugin
-    testImplementation androidGradlePlugin
+    testImplementation libs.android.gradle.plugin
 
     integrationTestImplementation(project)
     integrationTestImplementation gradleTestKit()
-    integrationTestImplementation platform("org.spockframework:spock-bom:2.0-M5-groovy-3.0")
-    integrationTestImplementation 'com.netflix.nebula:nebula-test:8.1.0'
-    integrationTestImplementation 'org.spockframework:spock-core'
-    integrationTestImplementation 'org.spockframework:spock-junit4'
-    integrationTestImplementation 'junit:junit:4.13.1'
-    integrationTestImplementation 'com.google.guava:guava:17.0'
+    integrationTestImplementation platform(libs.spock.bom)
+    integrationTestImplementation libs.nebula.test
+    integrationTestImplementation libs.spock.core
+    integrationTestImplementation libs.spock.junit4
+    integrationTestImplementation libs.junit
+    integrationTestImplementation libs.junit.platform.launcher
+    integrationTestImplementation libs.guava
 
     testImplementation gradleTestKit()
-    testImplementation 'com.netflix.nebula:nebula-test:8.1.0'
-    testImplementation platform("org.spockframework:spock-bom:2.0-M5-groovy-3.0")
-    testImplementation 'org.spockframework:spock-core'
-    testImplementation 'org.spockframework:spock-junit4'
-    testImplementation 'junit:junit:4.13.1'
-    testImplementation 'com.google.guava:guava:17.0'
+    testImplementation libs.nebula.test
+    testImplementation platform(libs.spock.bom)
+    testImplementation libs.spock.core
+    testImplementation libs.spock.junit4
+    testImplementation libs.junit
+    testImplementation libs.guava
 }
 
 def integrationTestTask = tasks.register("integrationTest", Test) {
     description = 'Runs the integration tests.'
     group = "verification"
     testClassesDirs = sourceSets.integrationTest.output.classesDirs
-    classpath = sourceSets.integrationTest.runtimeClasspath
+
+    classpath = sourceSets.integrationTest.runtimeClasspath + sourceSets.main.output + configurations.testRuntimeClasspath
+
     mustRunAfter(tasks.named('test'))
     useJUnitPlatform()
 }
@@ -113,18 +117,18 @@ tasks.named('check') {
 
 // This disables the pedantic doclint feature of JDK8
 if (JavaVersion.current().isJava8Compatible()) {
-    tasks.withType(Javadoc) {
+    tasks.withType(Javadoc).configureEach {
         options.addStringOption('Xdoclint:none', '-quiet')
     }
 }
 
 task sourcesJar(type: Jar) {
     from sourceSets.main.allSource
-    classifier = 'sources'
+    archiveClassifier = 'sources'
 }
 
 task javadocJar(type: Jar, dependsOn: javadoc) {
-    classifier = 'javadoc'
+    archiveClassifier = 'javadoc'
     from javadoc.destinationDir
 }
 
@@ -132,7 +136,7 @@ license {
     ignoreFailures true
 }
 
-tasks.withType(Test).all { t ->
+tasks.withType(Test).configureEach { t ->
   t.afterSuite { descriptor, result ->
     def indicator = "\u001B[32m✓\u001b[0m"
     if (result.failedTestCount > 0) {
@@ -142,88 +146,86 @@ tasks.withType(Test).all { t ->
   }
 }
 
-def pomConfig = {
-    name project.name
-    description project.project_description
-    url project.project_url
-    inceptionYear '2011'
-
-    scm { url project.project_scm }
-
-    licenses {
-        license([:]) {
-            name 'The Apache Software License, Version 2.0'
-            url 'http://www.apache.org/licenses/LICENSE-2.0.txt'
-            distribution 'repo'
-        }
-    }
-
-    developers {
-        developer {
-            id 'hierynomus'
-            name 'Jeroen van Erp'
-            url 'http://www.javadude.nl/'
-            email 'jeroen@javadude.nl'
-            roles { role 'Developer' }
-        }
-    }
-
-    contributors {
-        contributor {
-            name 'Tim Harsch'
-            email 'harschware@yahoo.com'
-        }
-        contributor {
-            name 'Justin Ryan'
-            email 'jryan@netflix.com'
-        }
-    }
-}
-
 gradlePlugin {
     plugins {
         licensePlugin {
             id = "com.github.hierynomus.license"
             implementationClass = "nl.javadude.gradle.plugins.license.LicensePlugin"
-        }
-
-        licenseBasePlugin {
-            id = "com.github.hierynomus.license-base"
-            implementationClass = "com.hierynomus.gradle.license.LicenseBasePlugin"
-        }
-
-        licenseReportPlugin {
-            id = "com.github.hierynomus.license-report"
-            implementationClass = "com.hierynomus.gradle.license.LicenseReportingPlugin"
-        }
-    }
-}
-
-pluginBundle {
-    website = "https://github.com/hierynomus/license-gradle-plugin"
-    vcsUrl = "https://github.com/hierynomus/license-gradle-plugin.git"
-    tags = ["gradle", "plugin", "license"]
-    plugins {
-        licensePlugin {
             displayName = "License plugin for Gradle"
             description = "Applies a header to files, typically a license"
         }
         licenseBasePlugin {
+            id = "com.github.hierynomus.license-base"
+            implementationClass = "com.hierynomus.gradle.license.LicenseBasePlugin"
             displayName = "Base License plugin for Gradle"
             description = "Base plugin to apply a header to files, typically a license"
         }
-
         licenseReportPlugin {
+            id = "com.github.hierynomus.license-report"
+            implementationClass = "com.hierynomus.gradle.license.LicenseReportingPlugin"
             displayName = "License Report plugin for Gradle"
             description = "Reports over licenses"
-            tags = [ "gradle", "plugin", "license", "report" ]
         }
     }
 }
 
-if (!System.env.containsKey("JENKINS_URL")) {
-    def javaVersion = System.properties['java.version']
-    if (JavaVersion.toVersion(javaVersion) != project.targetCompatibility) {
-//        throw new GradleException("Expected Java version ${project.targetCompatibility} but running with $javaVersion")
+publishing {
+    publications {
+        pluginMaven(MavenPublication) {
+            pom {
+                name = project.name
+                description = project.description
+                url = "https://github.com/hierynomus/license-gradle-plugin"
+                inceptionYear = '2011'
+                scm {
+                    url = "https://github.com/hierynomus/license-gradle-plugin.git"
+                }
+                licenses {
+                    license {
+                        name = 'The Apache Software License, Version 2.0'
+                        url = 'http://www.apache.org/licenses/LICENSE-2.0.txt'
+                        distribution = 'repo'
+                    }
+                }
+                developers {
+                    developer {
+                        id = 'hierynomus'
+                        name = 'Jeroen van Erp'
+                        url = 'http://www.javadude.nl/'
+                        email = 'jeroen@javadude.nl'
+                        roles = ['Developer']
+                    }
+                }
+                contributors {
+                    contributor {
+                        name = 'Tim Harsch'
+                        email = 'harschware@yahoo.com'
+                    }
+                    contributor {
+                        name = 'Justin Ryan'
+                        email = 'jryan@netflix.com'
+                    }
+                    contributor {
+                        name = 'Veselin Nikolov'
+                        email = 'nickolov.vesselin@gmail.com'
+                    }
+                }
+            }
+        }
     }
 }
+
+versionCatalogUpdate {
+    versionSelector {
+        // here 'it' is a ModuleVersionCandidate that can be used to determine if the version
+        // is allowed, returning true if it is.
+        !(it.candidate.version.contains('SNAPSHOT') || it.candidate.version.contains('ALPHA'))
+    }
+}
+
+//if (!System.env.containsKey("JENKINS_URL")) {
+//    def javaVersion = System.properties['java.version']
+//    if (JavaVersion.toVersion(javaVersion) != project.targetCompatibility) {
+////        throw new GradleException("Expected Java version ${project.targetCompatibility} but running with $javaVersion")
+//    }
+//}

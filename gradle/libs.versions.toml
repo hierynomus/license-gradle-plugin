@@ -1,0 +1,35 @@
+[versions]
+androidGradlePlugin = "9.0.0-alpha08"
+animalsniffer = "2.0.1"
+axionRelease = "1.20.1"
+guava = "33.5.0-jre"
+junit = "4.13.1"
+junit-platform-launcher = "6.0.0"
+licenseMavenPlugin = "3.0"
+nebulaTest = "11.3.0"
+plexusUtils = "4.0.2"
+pluginPublish = "2.0.0"
+spock = "2.4-M6-groovy-4.0"
+versionCatalogUpdate = "1.0.1"
+versions = "0.53.0"
+xmltool = "3.3"
+
+[libraries]
+android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "androidGradlePlugin" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+junit = { module = "junit:junit", version.ref = "junit" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-platform-launcher" }
+license-maven-plugin = { module = "com.mycila:license-maven-plugin", version.ref = "licenseMavenPlugin" }
+nebula-test = { module = "com.netflix.nebula:nebula-test", version.ref = "nebulaTest" }
+plexus-utils = { module = "org.codehaus.plexus:plexus-utils", version.ref = "plexusUtils" }
+spock-bom = { module = "org.spockframework:spock-bom", version.ref = "spock" }
+spock-core = { module = "org.spockframework:spock-core" }
+spock-junit4 = { module = "org.spockframework:spock-junit4" }
+xmltool = { module = "com.mycila.xmltool:xmltool", version.ref = "xmltool" }
+
+[plugins]
+animalsniffer = { id = "ru.vyarus.animalsniffer", version.ref = "animalsniffer" }
+axion-release = { id = "pl.allegro.tech.build.axion-release", version.ref = "axionRelease" }
+plugin-publish = { id = "com.gradle.plugin-publish", version.ref = "pluginPublish" }
+version-catalog-update = { id = "nl.littlerobots.version-catalog-update", version.ref = "versionCatalogUpdate" }
+versions = { id = "com.github.ben-manes.versions", version.ref = "versions" }
