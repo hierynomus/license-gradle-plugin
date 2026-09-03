@@ -248,7 +248,7 @@ key2 = value2
         ExecutionResult r = runTasksSuccessfully("licenseFormatMain")
 
         then:
-        javaFile.text == '''/**
+        javaFile.text == '''/*
  * This is a sample license created in ${year}
  */
 public class Test {

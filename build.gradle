@@ -69,10 +69,11 @@ dependencies {
     implementation "org.codehaus.plexus:plexus-utils:2.0.5"
     implementation "com.mycila.xmltool:xmltool:3.3"
     // Using implementation instead of groovy, so that it goes into the pom
-    implementation ('com.mycila:license-maven-plugin:3.0') {
-        exclude group: 'org.apache.maven', module: 'maven-plugin-api'
+    implementation ('com.mycila:license-maven-plugin:4.0') {
         exclude group: 'org.apache.maven', module: 'maven-project'
     }
+    // HeaderSource references MojoFailureException, so the API must be on the runtime classpath
+    implementation "org.apache.maven:maven-plugin-api:3.8.6"
     implementation gradleApi()
 
     def androidGradlePlugin = 'com.android.tools.build:gradle:4.1.0'
